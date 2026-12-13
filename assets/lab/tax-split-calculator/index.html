@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>个税拆分计算器｜年终奖放多少进单独计税最合算</title>
+<meta name="description" content="输入全年税前总收入和扣除额，实时算出最优单独计税区间、最低税额与省下的税。">
+<style>
+:root{
+  --paper:#ffffff; --ground:#f4f5f3; --ink:#242523; --muted:#6c706c;
+  --line:#d9ddd8; --red:#9a3038; --red-soft:#f4e9e8; --gold:#9a7948;
+  --green:#56675c; --band:rgba(86,103,92,.13); --edge:rgba(86,103,92,.38);
+  --grid:#e8eae6;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#202320; --ground:#171917; --ink:#e8ebe7; --muted:#a2aaa3;
+    --line:#3a403b; --red:#d98b8e; --red-soft:#3a2729; --gold:#c9a97a;
+    --green:#a8c0ae; --band:rgba(168,192,174,.15); --edge:rgba(168,192,174,.42);
+    --grid:#2e342f;
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;
+  font-size:15px; line-height:1.9;
+}
+.wrap{width:min(100% - 40px,860px); margin:0 auto; padding:48px 0 88px}
+a{color:var(--red); text-decoration:none; border-bottom:1px solid rgba(154,48,56,.3)}
+.kicker{margin:0 0 10px; color:var(--red); font-size:12px; font-weight:700; letter-spacing:.14em}
+h1{margin:0 0 14px; font-family:"Songti SC",SimSun,serif; font-size:32px; line-height:1.4}
+.lead{margin:0 0 28px; color:var(--muted); font-size:15px}
+.card{padding:22px 24px; border:1px solid var(--line); background:var(--paper)}
+.row{display:flex; flex-wrap:wrap; gap:18px 26px; align-items:flex-end}
+label{display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--muted)}
+input{
+  width:120px; padding:9px 11px; border:1px solid var(--line); border-radius:4px;
+  background:var(--paper); color:var(--ink); font-size:16px; font-family:inherit;
+}
+input:focus{outline:2px solid rgba(154,48,56,.25); border-color:var(--red)}
+.hint{flex:1 1 240px; color:var(--muted); font-size:12px; line-height:1.7}
+.out{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:0; margin:22px 0 0; border-top:1px solid var(--line)}
+.out div{padding:14px 4px 12px 0}
+.out small{display:block; margin-bottom:2px; color:var(--muted); font-size:11.5px}
+.out b{font-size:20px; font-weight:700; font-variant-numeric:tabular-nums}
+.out b.hi{color:var(--red)}
+h2{margin:44px 0 12px; padding:9px 12px; border-left:4px solid var(--red); background:var(--red-soft); font-family:"Songti SC",SimSun,serif; font-size:20px; line-height:1.5}
+h3{margin:26px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--line); color:var(--red); font-size:16px}
+.chart{margin:18px 0 8px; padding:14px 6px 6px; border:1px solid var(--line); background:var(--paper)}
+.chart-box{position:relative; width:100%; height:360px}
+.note{color:var(--muted); font-size:12.5px; line-height:1.8}
+table{width:100%; margin:18px 0; border-collapse:collapse; font-size:14px}
+th,td{padding:9px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top}
+th{background:var(--ink); color:var(--paper); font-weight:600}
+td.n,th.n{text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums}
+tr.now td{background:var(--red-soft); color:var(--ink); font-weight:600}
+.foot{margin-top:52px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:12.5px}
+@media (max-width:560px){
+  .wrap{width:min(100% - 28px,860px); padding:32px 0 60px}
+  h1{font-size:25px}
+  .card{padding:18px 16px}
+  input{width:100px}
+  .chart-box{height:300px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<p class="kicker">个税拆分计算器</p>
+<h1>年终奖放多少进单独计税最合算</h1>
+<p class="lead">填两个数就好：全年税前总收入，和全年各项扣除合计。下面的曲线、最优区间和税额会实时更新。计算规则与<a href="/posts/individual-income-tax/">这篇长文</a>里的模型完全一致。</p>
+
+<div class="card">
+  <div class="row">
+    <label>全年税前总收入 G（万元）
+      <input id="g" type="number" value="29.2" min="0" step="0.5" inputmode="decimal">
+    </label>
+    <label>全年扣除合计 D（万元）
+      <input id="d" type="number" value="6" min="0" step="0.5" inputmode="decimal">
+    </label>
+    <p class="hint">D 至少包含 6 万元基本减除费用；三险一金个人缴纳部分、专项附加扣除、个人养老金等都可以一并加进来。</p>
+  </div>
+  <div class="out" id="out"></div>
+</div>
+
+<h2>你的曲线</h2>
+<div class="chart"><div class="chart-box"><canvas id="fx" role="img" aria-label="总税额随单独计税金额变化的曲线"></canvas></div></div>
+<p class="note" id="fxNote"></p>
+
+<h2>为什么是这段区间</h2>
+<p>总税额 F(x) ＝ 综合所得税 C(T − x) ＋ 单独计税 S(x)，x 是放进单独计税的钱。综合那边跨档连续，单独那边每到档位边界会向上跳一截——所以这条曲线先降、中间触底成一段平台、再升。<span style="background:linear-gradient(transparent 62%,var(--red-soft) 62%)">绿色带就是那段平台</span>，带内随便拆，税额完全相同；带子收成一条线，说明最优值只有一个点。</p>
+<p>平台的端点几乎总卡在档位上限上——3.6 万、14.4 万、30 万、42 万、66 万，因为上限那一元仍按低档计税。</p>
+
+<h2>最优区间分段表</h2>
+<p class="note">按应税总盘 T ＝ G − D 查（单位：万元）。下表会高亮你当前所处的行。</p>
+<table id="tb">
+  <thead><tr><th>T 的范围</th><th>最优单独计税 x*</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr data-lo="0" data-hi="3.6"><td class="n">0 ≤ T ≤ 3.6</td><td>[0, T]</td><td>全并入即可，整段在 3% 档</td></tr>
+    <tr data-lo="3.6" data-hi="7.2"><td class="n">3.6 &lt; T &lt; 7.2</td><td>[T − 3.6, 3.6]</td><td>斜坡：下界一路爬到 3.6 万</td></tr>
+    <tr data-lo="7.2" data-hi="20.31"><td class="n">7.2 ≤ T ≤ 20.31</td><td>[3.6, 3.6]</td><td>只放 3.6 万</td></tr>
+    <tr data-lo="20.31" data-hi="28.8"><td class="n">20.31 &lt; T &lt; 28.8</td><td>[T − 14.4, 14.4]</td><td>斜坡：下界爬到 14.4 万</td></tr>
+    <tr data-lo="28.8" data-hi="67.2"><td class="n">28.8 ≤ T ≤ 67.2</td><td>[14.4, 14.4]</td><td>只放 14.4 万</td></tr>
+    <tr data-lo="67.2" data-hi="127.75"><td class="n">67.2 &lt; T ≤ 127.75</td><td>[30, 30]</td><td>只放 30 万</td></tr>
+    <tr data-lo="127.75" data-hi="145.25"><td class="n">127.75 &lt; T ≤ 145.25</td><td>[42, 42]</td><td>只放 42 万</td></tr>
+    <tr data-lo="145.25" data-hi="1e9"><td class="n">T &gt; 145.25</td><td>[66, 66]</td><td>只放 66 万，封顶</td></tr>
+  </tbody>
+</table>
+
+<p class="foot">政策口径 2026 年。计算基于七级超额累进税率表与全年一次性奖金单独计税规则，已与逐元枚举结果逐点校对。个案以税务机关认定和个税 APP 试算为准。<br>← 回到<a href="/posts/individual-income-tax/">《年终奖拆多少最划算》</a></p>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+// >>> model  —— 与 model.py 同一套规则，勿单独改这里的数字
+const BRACKETS=[
+  [36000,.03,0,0],
+  [144000,.10,2520,210],
+  [300000,.20,16920,1410],
+  [420000,.25,31920,2660],
+  [660000,.30,52920,4410],
+  [960000,.35,85920,7160],
+  [Infinity,.45,181920,15160]
+];
+const THR=BRACKETS.slice(0,-1).map(b=>b[0]);
+function pick(y){for(const b of BRACKETS){if(y<=b[0])return b;}return BRACKETS[BRACKETS.length-1];}
+function compTax(y){if(y<=0)return 0;const b=pick(y);return y*b[1]-b[2];}
+function sepTax(x){if(x<=0)return 0;const b=pick(x);return x*b[1]-b[3];}
+function totalTax(G,x,D){const T=Math.max(0,G-D);x=Math.max(0,Math.min(x,T));return compTax(T-x)+sepTax(x);}
+function solveOpt(G,D){
+  const T=Math.max(0,G-D);
+  if(T<=0)return{m:0,lo:0,hi:0,T:0};
+  const cands=new Set([0,T]);
+  for(const b of THR){
+    if(b>0&&b<T)cands.add(b);
+    const t=T-b; if(t>0&&t<T)cands.add(t);
+    if(b+1>0&&b+1<T)cands.add(b+1);
+  }
+  const xs=[...cands].sort((a,b)=>a-b);
+  const vals=xs.map(x=>compTax(T-x)+sepTax(x));
+  const m=Math.min(...vals), ok=vals.map(v=>Math.abs(v-m)<0.01);
+  const runs=[]; let cur=[];
+  for(let i=0;i<xs.length;i++){
+    if(ok[i]){
+      if(cur.length){const mid=(cur[cur.length-1]+xs[i])/2;
+        if(Math.abs(compTax(T-mid)+sepTax(mid)-m)>=0.01){runs.push(cur);cur=[];}}
+      cur.push(xs[i]);
+    }else if(cur.length){runs.push(cur);cur=[];}
+  }
+  if(cur.length)runs.push(cur);
+  const best=runs.reduce((a,b)=>(b[b.length-1]-b[0])>(a[a.length-1]-a[0])?b:a,runs[0]||[0]);
+  return{m,lo:best[0],hi:best[best.length-1],T};
+}
+function buildFx(G,D){
+  const {m,lo,hi,T}=solveOpt(G,D);
+  const pts=new Set();
+  if(T>0){
+    const n=180; for(let i=0;i<=n;i++)pts.add(T*i/n);
+    for(const b of THR){[b-1,b,b+1].forEach(v=>{if(v>0&&v<T)pts.add(v);});}
+  }else pts.add(0);
+  const data=[...pts].sort((a,b)=>a-b).map(x=>({x:x/10000,y:totalTax(G,x,D)/10000}));
+  return{m,lo,hi,T,data};
+}
+// <<< model
+
+const yuan=v=>Math.round(v).toLocaleString('zh-CN');
+const wan=v=>(v/10000).toFixed(1);
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+let chart=null;
+const state={lo:0,hi:0,jumps:[]};
+
+function bandPlugin(){
+  return {
+    id:'band',
+    beforeDatasetsDraw(c){
+      const a=c.chartArea; if(!a)return;
+      const ctx=c.ctx, sx=c.scales.x;
+      ctx.save();
+      const x1=sx.getPixelForValue(state.lo), x2=sx.getPixelForValue(state.hi);
+      if(x2>x1){ ctx.fillStyle=css('--band'); ctx.fillRect(x1,a.top,x2-x1,a.bottom-a.top); }
+      ctx.strokeStyle=css('--edge'); ctx.lineWidth=1;
+      [x1,x2].forEach(px=>{ ctx.beginPath(); ctx.moveTo(px,a.top); ctx.lineTo(px,a.bottom); ctx.stroke(); });
+      ctx.setLineDash([4,4]); ctx.strokeStyle=css('--grid');
+      state.jumps.forEach(v=>{
+        const px=sx.getPixelForValue(v);
+        ctx.beginPath(); ctx.moveTo(px,a.top); ctx.lineTo(px,a.bottom); ctx.stroke();
+      });
+      ctx.setLineDash([]); ctx.restore();
+    }
+  };
+}
+
+function render(){
+  const G=Math.max(0,parseFloat(document.getElementById('g').value)||0)*10000;
+  const D=Math.max(0,parseFloat(document.getElementById('d').value)||0)*10000;
+  const r=buildFx(G,D), T=r.T;
+
+  const merged=compTax(T);
+  const full=totalTax(G,T,D);
+  const rate=T>0?r.m/G*100:0;
+
+  document.getElementById('out').innerHTML = T<=0
+    ? '<div><small>应税总盘 T</small><b>0</b></div><div><small>说明</small><b>不用缴税</b></div>'
+    : [
+        ['应税总盘 T', wan(T)+' 万', 0],
+        ['最优单独计税', wan(r.lo)+'–'+wan(r.hi)+' 万', 1],
+        ['最低税额', yuan(r.m)+' 元', 0],
+        ['全部并入', yuan(merged)+' 元', 0],
+        ['省下的税', yuan(merged-r.m)+' 元', 1],
+        ['税负率', rate.toFixed(2)+'%', 0]
+      ].map(([k,v,hi])=>`<div><small>${k}</small><b class="${hi?'hi':''}">${v}</b></div>`).join('');
+
+  document.getElementById('fxNote').textContent = T<=0
+    ? '税前收入没有超过扣除合计，应税总盘为 0，不需要缴税，也就无所谓怎么拆。'
+    : `当前 T ＝ ${wan(T)} 万。x ＝ 0（全部并入）交 ${yuan(merged)} 元，x ＝ ${wan(T)} 万（全部单独计税）交 ${yuan(full)} 元，`
+      + `最低是 ${yuan(r.m)} 元，落在 x ∈ [${wan(r.lo)}, ${wan(r.hi)}] 万这段区间里。`;
+
+  state.lo=r.lo/10000; state.hi=r.hi/10000; state.jumps=THR.filter(b=>b<T).map(b=>b/10000);
+
+  const tbody=document.querySelector('#tb tbody');
+  [...tbody.querySelectorAll('tr')].forEach(tr=>{
+    const lo=parseFloat(tr.dataset.lo)*10000, hi=parseFloat(tr.dataset.hi)*10000;
+    tr.classList.toggle('now', T>0 && T>lo && T<=hi && !(T<=36000 && lo===0));
+  });
+
+  if(!chart){
+    chart=new Chart(document.getElementById('fx'),{
+      type:'line', plugins:[bandPlugin()],
+      data:{datasets:[{
+        data:[], borderColor:css('--red'), backgroundColor:css('--red'),
+        borderWidth:2.4, pointRadius:0, pointHoverRadius:4, tension:0
+      }]},
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        interaction:{mode:'nearest', intersect:false},
+        plugins:{legend:{display:false}, tooltip:{
+          backgroundColor:'rgba(28,32,28,.94)', padding:10, cornerRadius:4,
+          titleFont:{size:12}, bodyFont:{size:12},
+          callbacks:{
+            title:i=>'单独计税 '+i[0].parsed.x.toFixed(2)+' 万元',
+            label:i=>'总税额 '+i.parsed.y.toFixed(3)+' 万元'
+          }
+        }},
+        scales:{
+          x:{type:'linear', min:0, max:10,
+             title:{display:true, text:'放进单独计税的金额 x（万元）', color:css('--muted'), font:{size:12}},
+             ticks:{color:css('--muted'), font:{size:11}, callback:v=>v+'万', maxTicksLimit:8},
+             grid:{display:false}, border:{color:css('--line')}},
+          y:{min:0, max:5,
+             title:{display:true, text:'总税额 F(x)（万元）', color:css('--muted'), font:{size:12}},
+             ticks:{color:css('--muted'), font:{size:11}, callback:v=>v+'万'},
+             grid:{color:css('--grid')}, border:{display:false}}
+        }
+      }
+    });
+  }
+
+  chart.data.datasets[0].data=r.data;
+  chart.options.scales.x.max=Math.max(1, T/10000);
+  const ymax=Math.max(...r.data.map(p=>p.y));
+  chart.options.scales.y.max=Math.max(1, Math.ceil(ymax*1.08*2)/2);
+  chart.update('none');
+}
+
+document.getElementById('g').addEventListener('input',render);
+document.getElementById('d').addEventListener('input',render);
+window.addEventListener('resize',()=>{ if(chart){ chart.options.scales.x.title.color=css('--muted'); chart.update('none'); }});
+render();
+</script>
+</body>
+</html>

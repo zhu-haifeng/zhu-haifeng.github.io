@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="年终奖拆多少最划算：把个税算到底">
+  <defs>
+    <linearGradient id="coverFade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f5f3" stop-opacity="0"/>
+      <stop offset="1" stop-color="#f4f5f3" stop-opacity="1"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="#f4f5f3"/>
+
+  <g stroke="#e4e7e3" stroke-width="1">
+    <line x1="96" y1="532" x2="1184" y2="532"/>
+    <line x1="96" y1="604" x2="1184" y2="604"/>
+    <line x1="96" y1="680" x2="1184" y2="680"/>
+  </g>
+
+  <g stroke="#d5dad3" stroke-width="1" stroke-dasharray="4 5">
+    <line x1="560" y1="470" x2="560" y2="680"/>
+    <line x1="1080" y1="470" x2="1080" y2="680"/>
+  </g>
+
+  <g fill="none" stroke="#9a3038" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M96,680 L300,680 L320,640 L560,640 L580,604 L820,604 L840,568 L1080,568 L1100,532 L1184,532"/>
+  </g>
+  <circle cx="1184" cy="532" r="7" fill="#9a3038"/>
+  <circle cx="300" cy="680" r="4.5" fill="#f4f5f3" stroke="#9a3038" stroke-width="2.5"/>
+
+  <rect x="1136" y="92" width="58" height="58" fill="none" stroke="#9a3038" stroke-width="2"/>
+  <text x="1165" y="132" fill="#9a3038" font-family="Songti SC, SimSun, serif" font-size="30" font-weight="700" text-anchor="middle">税</text>
+
+  <text x="96" y="176" fill="#9a3038" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="15" font-weight="700" letter-spacing="6">生活账本 · 个税</text>
+
+  <text x="94" y="272" fill="#242523" font-family="Songti SC, SimSun, serif" font-size="64" font-weight="700" letter-spacing="1">年终奖拆多少最划算</text>
+  <text x="94" y="352" fill="#242523" font-family="Songti SC, SimSun, serif" font-size="64" font-weight="700" letter-spacing="1">把个税算到底</text>
+
+  <rect x="96" y="392" width="72" height="3" fill="#9a7948"/>
+
+  <text x="96" y="442" fill="#6c706c" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="20">从七级税率、专项扣除，一路算到一个能查表的答案：总额固定时</text>
+  <text x="96" y="474" fill="#6c706c" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="20">把多少钱放进单独计税，最合算。</text>
+</svg>
