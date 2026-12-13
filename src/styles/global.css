@@ -2481,3 +2481,179 @@ a {
   .post-content .tax-svg text { font-size: 10.5px; }
   .post-content .tax-svg .t-sm { font-size: 10px; }
 }
+
+/* ---------- 符号表 ---------- */
+.post-content table.tax-sym {
+  margin: 20px 0 28px;
+  font-size: 14.5px;
+}
+
+.post-content table.tax-sym th {
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.post-content table.tax-sym td {
+  padding: 9px 14px;
+  line-height: 1.75;
+}
+
+.post-content table.tax-sym td:first-child {
+  width: 19%;
+  font-family: "Times New Roman", "Times", "Liberation Serif", "Nimbus Roman No9 L", "Nimbus Roman", "DejaVu Serif", "Songti SC", "SimSun", "Noto Serif CJK SC", "Noto Serif SC", serif;
+  font-size: 15.5px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.post-content table.tax-sym td:first-child i { font-style: italic; }
+
+/* ---------- 公式（学术排版） ---------- */
+.post-content .tax-eq {
+  position: relative;
+  margin: 26px 0;
+  padding: 8px 64px;
+  color: var(--ink);
+  font-family: "Times New Roman", "Times", "Liberation Serif", "Nimbus Roman No9 L", "Nimbus Roman", "DejaVu Serif", "Songti SC", "SimSun", "Noto Serif CJK SC", "Noto Serif SC", serif;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.95;
+  letter-spacing: 0.01em;
+  text-align: center;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.post-content .tax-eq .eq-body { display: block; text-align: center; }
+
+.post-content .tax-eq .eq-no {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-family: "Times New Roman", "Times", serif;
+  font-size: 13px;
+  font-style: normal;
+}
+
+.post-content .tax-eq i { font-style: italic; }
+.post-content .tax-eq sub { font-size: 0.7em; }
+
+/* 关键结论的柔和高亮（仅少量使用） */
+.post-content .tax-mark {
+  background: linear-gradient(transparent 58%, var(--red-soft) 58%);
+  padding: 0 1px;
+}
+
+/* ---------- 计算器入口 ---------- */
+.post-content .tax-cta {
+  position: relative;
+  display: block;
+  margin: 30px 0;
+  padding: 20px 56px 20px 22px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--red);
+  border-radius: 4px;
+  color: var(--ink);
+  background: #f2f4f1;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.post-content .tax-cta:hover {
+  background: var(--red-soft);
+  transform: translateX(3px);
+}
+
+.post-content .tax-cta-kicker {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.post-content .tax-cta strong { display: block; color: var(--ink); font-size: 17px; line-height: 1.5; }
+.post-content .tax-cta-desc { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+.post-content .tax-cta-arrow {
+  position: absolute;
+  top: 50%;
+  right: 22px;
+  transform: translateY(-50%);
+  color: var(--red);
+  font-size: 22px;
+}
+
+[data-theme="dark"] .post-content .tax-cta { background: #1e211e; }
+[data-theme="dark"] .post-content .tax-cta:hover { background: var(--red-soft); }
+
+/* ---------- 图表悬停读数 ---------- */
+.post-content .tax-fig { position: relative; }
+.post-content .tax-fig figcaption { font-size: 13px; }
+.post-content .tax-legend { font-size: 13px; }
+
+.post-content .tax-hover-line {
+  stroke: var(--tc-axis);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.post-content .tax-hover-dot {
+  fill: var(--tc-main);
+  stroke: var(--paper);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.post-content .tax-hover-dot.dot-second { fill: var(--tc-second); }
+.post-content .tax-hover-dot.dot-band { fill: var(--tc-edge); }
+
+.post-content .tax-tip {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  transform: translate(12px, -50%);
+  padding: 8px 11px;
+  border-radius: 6px;
+  color: #fff;
+  background: rgba(28, 32, 28, 0.94);
+  font-size: 12.5px;
+  line-height: 1.65;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+.post-content .tax-tip b { display: block; margin-bottom: 2px; font-weight: 600; }
+.post-content .tax-tip span { display: block; color: #d8dcd7; }
+
+/* ---------- 扣除条形图 ---------- */
+.post-content .tax-svg .db-bar { fill: var(--tc-main); transition: opacity 120ms ease; }
+.post-content .tax-svg .db-bar.db-alt { fill: var(--tc-second); }
+.post-content .tax-svg .db-bar:hover { opacity: 0.8; }
+.post-content .tax-svg .db-dot { fill: var(--tc-second); }
+.post-content .tax-svg .db-hit { fill: transparent; pointer-events: all; }
+
+.post-content .tax-svg .db-lab {
+  fill: var(--tc-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .post-content .tax-eq { font-size: 16px; padding: 8px 42px; overflow-x: auto; }
+  .post-content .tax-eq .eq-body { white-space: nowrap; }
+  .post-content .tax-eq .eq-no { right: 2px; font-size: 12px; }
+  .post-content .tax-cta { padding: 16px 44px 16px 16px; }
+  .post-content .tax-cta strong { font-size: 15.5px; }
+  .post-content .tax-fig { overflow-x: auto; }
+  .post-content .tax-fig svg { min-width: 560px; }
+  .post-content table.tax-sym { font-size: 13.5px; }
+  .post-content table.tax-sym th,
+  .post-content table.tax-sym td { padding: 8px 9px; }
+  .post-content table.tax-sym td:first-child { width: 27%; white-space: normal; }
+}

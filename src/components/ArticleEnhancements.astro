@@ -105,3 +105,172 @@
     sections.forEach(({ section }) => observer.observe(section));
   }
 </script>
+
+<script>
+  // 个税文章图表悬停：先吸附到折线上最近的固定点确定横坐标，
+  // 再把同一张图里同一 x 的各条线/点一并显示。
+  (() => {
+    const NS = 'http://www.w3.org/2000/svg';
+    interface Axis { name: string; yPx: [number, number]; yR: [number, number]; unit: string; exactBounds?: number[]; }
+    interface PathSpec { sel: string; axis: Axis; names?: string[]; }
+    interface Chart { xPx: [number, number]; xR: [number, number]; xUnit: string; xLabel: string; top: number; bottom: number; paths: PathSpec[]; }
+    interface Pt { px: number; py: number; x: number; y: number; }
+    interface Ser { name: string; axis: Axis; pts: Pt[]; tone?: 'main' | 'second' | 'band'; }
+
+    const AX: Record<string, Axis> = {
+      rate: { name: '税负率', yPx: [256, 46.9], yR: [0, 20], unit: '%' },
+      bonusTax: { name: '纳税额', yPx: [256, 46.9], yR: [0, 40000], unit: ' 元', exactBounds: [3.6, 14.4] },
+      comp: { name: '综合所得', yPx: [274, 52.6], yR: [0, 60], unit: '万' },
+      sep: { name: '单独计税', yPx: [274, 52.6], yR: [0, 60], unit: '万' },
+      total: { name: '总税额', yPx: [256, 26], yR: [0, 5], unit: '万' },
+      minTax: { name: '最低税额', yPx: [314, 74], yR: [0, 40], unit: '万' },
+      optBand: { name: '最优区间', yPx: [314, 74], yR: [0, 40], unit: '万' },
+      minRate: { name: '最低税负率', yPx: [314, 74], yR: [0, 24], unit: '%' },
+    };
+
+    const CH: Record<string, Chart> = {
+      fig1: { xPx: [58, 662], xR: [0, 15], xUnit: '万', xLabel: '年终奖', top: 44.2, bottom: 259.8,
+        paths: [{ sel: '.st-main', axis: AX.rate }, { sel: '.st-second', axis: AX.bonusTax }] },
+      fig2: { xPx: [58, 700], xR: [0, 120], xUnit: '万', xLabel: '金额', top: 52.6, bottom: 274,
+        paths: [{ sel: '.st-main', axis: AX.comp }, { sel: '.st-second', axis: AX.sep }] },
+      fig3: { xPx: [62, 696], xR: [0, 23.2], xUnit: '万', xLabel: '单独计税', top: 26, bottom: 256,
+        paths: [{ sel: '.st-main', axis: AX.total }] },
+      fig4: { xPx: [60, 660], xR: [0, 120], xUnit: '万', xLabel: '总收入', top: 74, bottom: 314,
+        paths: [
+          { sel: '.st-main', axis: AX.minTax },
+          { sel: '.st-second', axis: AX.minRate },
+          { sel: '.st-band-edge', axis: AX.optBand, names: ['最优上界', '最优下界'] },
+        ] },
+    };
+
+    const wan1 = (v: number) => v.toFixed(1);
+    const fmtY = (v: number, axis: Axis, x: number) => {
+      if (axis.unit.includes('元')) {
+        const exact = axis.exactBounds?.some((b) => Math.abs(x - b) < 0.04);
+        return exact ? Math.round(v).toLocaleString('zh-CN') : (Math.round(v / 1000) * 1000).toLocaleString('zh-CN');
+      }
+      return wan1(v);
+    };
+
+    const parsePts = (d: string) => {
+      const out: [number, number][] = [];
+      const re = /(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(d))) out.push([parseFloat(m[1]), parseFloat(m[2])]);
+      return out;
+    };
+
+    const toUser = (svg: SVGSVGElement, e: MouseEvent) => {
+      const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+      const m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : null;
+    };
+
+    const buildPts = (pts: [number, number][], chart: Chart, axis: Axis): Pt[] => {
+      const out: Pt[] = [];
+      const add = (px: number, py: number) => {
+        if (px < chart.xPx[0] - 0.5 || px > chart.xPx[1] + 0.5) return;
+        const x = chart.xR[0] + ((px - chart.xPx[0]) / (chart.xPx[1] - chart.xPx[0])) * (chart.xR[1] - chart.xR[0]);
+        const y = axis.yR[0] + ((py - axis.yPx[0]) / (axis.yPx[1] - axis.yPx[0])) * (axis.yR[1] - axis.yR[0]);
+        out.push({ px, py, x, y });
+      };
+      for (let i = 0; i < pts.length; i++) {
+        add(pts[i][0], pts[i][1]);
+        if (i < pts.length - 1) {
+          const [x1, y1] = pts[i]; const [x2, y2] = pts[i + 1];
+          const dx = x2 - x1; const dy = y2 - y1; const len = Math.hypot(dx, dy);
+          // 非竖直段加密；竖直跳变段只保留两端，保证同一 x 的两个点仍在
+          if (len > 3 && Math.abs(dx) > 2) {
+            const steps = Math.max(1, Math.round(len / 6));
+            for (let k = 1; k < steps; k++) add(x1 + (dx * k) / steps, y1 + (dy * k) / steps);
+          }
+        }
+      }
+      return out;
+    };
+
+    document.querySelectorAll<SVGSVGElement>('.tax-svg[data-chart]').forEach((svg) => {
+      const key = svg.getAttribute('data-chart') || '';
+      const fig = svg.closest('.tax-fig') as HTMLElement | null;
+      if (!fig) return;
+      let tip = fig.querySelector<HTMLElement>('.tax-tip');
+      if (!tip) { tip = document.createElement('div'); tip.className = 'tax-tip'; tip.style.display = 'none'; fig.appendChild(tip); }
+
+      if (key === 'deduct') {
+        svg.querySelectorAll<SVGElement>('[data-tip]').forEach((el) => {
+          el.addEventListener('mouseenter', () => { tip!.textContent = el.getAttribute('data-tip'); tip!.style.display = 'block'; });
+          el.addEventListener('mousemove', (ev) => { const e = ev as MouseEvent; const r = fig.getBoundingClientRect(); tip!.style.left = `${e.clientX - r.left}px`; tip!.style.top = `${e.clientY - r.top}px`; });
+          el.addEventListener('mouseleave', () => { tip!.style.display = 'none'; });
+        });
+        return;
+      }
+
+      const chart = CH[key];
+      if (!chart) return;
+
+      const series: Ser[] = [];
+      chart.paths.forEach(({ sel, axis, names }) => {
+        const tone = sel.includes('st-second') ? 'second' : sel.includes('band') ? 'band' : 'main';
+        svg.querySelectorAll<SVGPathElement>(sel).forEach((path, pi) => {
+          const pts = buildPts(parsePts(path.getAttribute('d') || ''), chart, axis);
+          if (pts.length) series.push({ name: names ? names[pi] ?? axis.name : axis.name, axis, pts, tone });
+        });
+      });
+      if (!series.length) return;
+
+      const line = document.createElementNS(NS, 'line');
+      line.setAttribute('class', 'tax-hover-line'); line.style.display = 'none'; svg.appendChild(line);
+      const dots = series.map((s) => {
+        const c = document.createElementNS(NS, 'circle');
+        c.setAttribute('class', `tax-hover-dot dot-${s.tone ?? 'main'}`);
+        c.setAttribute('r', '4'); c.style.display = 'none';
+        svg.appendChild(c); return c;
+      });
+
+      svg.addEventListener('mousemove', (ev) => {
+        const e = ev as MouseEvent;
+        const loc = toUser(svg, e); if (!loc) return;
+
+        // 1) 找离光标最近的固定点，确定横坐标
+        let bp: Pt | null = null; let bd = Infinity;
+        for (const s of series) for (const p of s.pts) { const dx = p.px - loc.x; const dy = p.py - loc.y; const d = dx * dx + dy * dy; if (d < bd) { bd = d; bp = p; } }
+        if (!bp) return;
+        if (bd > 70 * 70) { line.style.display = 'none'; dots.forEach((d) => (d.style.display = 'none')); tip!.style.display = 'none'; return; }
+
+        const tpx = bp.px; const tx = bp.x;
+
+        // 2) 同一 x 上，逐条线取点（跳变处取离光标更近的那端）
+        let rows = '';
+        series.forEach((s, si) => {
+          let py: number | null = null; let y = 0;
+          const near = s.pts.filter((p) => Math.abs(p.px - tpx) < 0.75);
+          if (near.length) {
+            near.sort((a, b) => Math.abs(a.py - loc.y) - Math.abs(b.py - loc.y));
+            py = near[0].py; y = near[0].y;
+          } else {
+            let lo: Pt | null = null; let hi: Pt | null = null;
+            for (let k = 0; k < s.pts.length - 1; k++) {
+              const a = s.pts[k]; const b = s.pts[k + 1];
+              if (Math.abs(a.px - b.px) > 0.001 && (a.px - tpx) * (b.px - tpx) <= 0) { lo = a; hi = b; break; }
+            }
+            if (lo && hi) { const t = (tpx - lo.px) / (hi.px - lo.px); py = lo.py + (hi.py - lo.py) * t; y = lo.y + (hi.y - lo.y) * t; }
+          }
+          const dot = dots[si];
+          if (py == null) { dot.style.display = 'none'; return; }
+          dot.setAttribute('cx', String(tpx)); dot.setAttribute('cy', String(py)); dot.style.display = '';
+          rows += `<span>${s.name} ${fmtY(y, s.axis, tx)}${s.axis.unit}</span>`;
+        });
+
+        line.setAttribute('x1', String(tpx)); line.setAttribute('x2', String(tpx));
+        line.setAttribute('y1', String(chart.top)); line.setAttribute('y2', String(chart.bottom)); line.style.display = '';
+        tip!.innerHTML = `<b>${chart.xLabel} ${wan1(tx)} ${chart.xUnit}</b>${rows}`;
+
+        const r = fig.getBoundingClientRect(); const left = e.clientX - r.left;
+        tip!.style.left = `${left}px`; tip!.style.top = `${e.clientY - r.top}px`;
+        tip!.style.transform = left > fig.clientWidth * 0.6 ? 'translate(calc(-100% - 12px), -50%)' : 'translate(12px, -50%)';
+        tip!.style.display = 'block';
+      });
+
+      svg.addEventListener('mouseleave', () => { line.style.display = 'none'; dots.forEach((d) => (d.style.display = 'none')); tip!.style.display = 'none'; });
+    });
+  })();
+</script>
