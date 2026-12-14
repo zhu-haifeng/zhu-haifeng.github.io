@@ -2648,12 +2648,40 @@ a {
   .post-content .tax-eq { font-size: 16px; padding: 8px 42px; overflow-x: auto; }
   .post-content .tax-eq .eq-body { white-space: nowrap; }
   .post-content .tax-eq .eq-no { right: 2px; font-size: 12px; }
+  /* 式(1) 太长：允许折行完整显示，不横向滚动 */
+  .post-content .tax-eq-long { overflow-x: visible; }
+  .post-content .tax-eq-long .eq-body { white-space: normal; font-size: 14px; line-height: 1.85; }
   .post-content .tax-cta { padding: 16px 44px 16px 16px; }
   .post-content .tax-cta strong { font-size: 15.5px; }
-  .post-content .tax-fig { overflow-x: auto; }
-  .post-content .tax-fig svg { min-width: 560px; }
+
+  /* 图表按容器宽度完整显示，不做左右滑动；放大 SVG 内文字补偿缩放 */
+  .post-content .tax-fig svg { width: 100%; min-width: 0; }
+  .post-content .tax-svg text { font-size: 16px; }
+  .post-content .tax-svg .t-lb,
+  .post-content .tax-svg .t-an { font-size: 16px; }
+  .post-content .tax-svg .t-sm { font-size: 15px; }
+  .post-content .tax-svg .db-lab { font-size: 16px; }
+
+  /* 表格：首列加宽，让“全年应纳税所得额”“3.6 万–14.4 万元”这类内容单行显示 */
+  .post-content table { font-size: 13px; }
+  .post-content th,
+  .post-content td { padding: 8px 8px; word-break: break-word; }
+  .post-content th:first-child,
+  .post-content td:first-child { width: 40%; }
   .post-content table.tax-sym { font-size: 13.5px; }
   .post-content table.tax-sym th,
   .post-content table.tax-sym td { padding: 8px 9px; }
-  .post-content table.tax-sym td:first-child { width: 27%; white-space: normal; }
+  .post-content table.tax-sym th:first-child,
+  .post-content table.tax-sym td:first-child { width: 28%; white-space: normal; }
+}
+
+@media (max-width: 400px) {
+  .post-content table { font-size: 12px; }
+  .post-content th,
+  .post-content td { padding: 6px 6px; }
+  .post-content table.tax-sym { font-size: 12.5px; }
+  .post-content .tax-eq { font-size: 15px; padding: 6px 34px; }
+  .post-content .tax-eq .eq-no { font-size: 11px; }
+  .post-content .tax-eq-long .eq-body { font-size: 13px; }
+  .post-content .tax-cta-desc { font-size: 13px; }
 }
